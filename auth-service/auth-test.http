@@ -1,0 +1,91 @@
+
+### Register
+POST http://localhost:8081/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "test@example.com",
+  "password": "StrongPass123!"
+}
+
+### Login
+POST http://localhost:8081/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "test@example.com",
+  "password": "StrongPass123!"
+}
+
+> {%
+    client.global.set("accessToken", response.body.accessToken);
+    client.global.set("refreshToken", response.body.refreshToken);
+%}
+
+### Get current user
+GET http://localhost:8081/api/auth/me
+Authorization: Bearer {{accessToken}}
+
+### Login with incorrect password
+POST http://localhost:8081/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "test@example.com",
+  "password": "WrongPassword123!"
+}
+
+### Refresh access token
+POST http://localhost:8081/api/auth/refresh
+Content-Type: application/json
+
+{
+  "refreshToken": "{{refreshToken}}"
+}
+
+### Logout
+POST http://localhost:8081/api/auth/logout
+Content-Type: application/json
+
+{
+  "refreshToken": "{{refreshToken}}"
+}
+
+### Refresh after logout (expect 401)
+POST http://localhost:8081/api/auth/refresh
+Content-Type: application/json
+
+{
+  "refreshToken": "{{refreshToken}}"
+}
+
+### Access without token (expect 401)
+GET http://localhost:8081/api/auth/me
+
+### Access with invalid token (expect 401)
+GET http://localhost:8081/api/auth/me
+Authorization: Bearer abc
+
+### Register with invalid email (expect 400)
+POST http://localhost:8081/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "invalid-email",
+  "password": "StrongPass123!"
+}
+
+### Register with short password (expect 400)
+POST http://localhost:8081/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "shortpass@example.com",
+  "password": "123"
+}
+
+### Register with empty body (expect 400)
+POST http://localhost:8081/api/auth/register
+Content-Type: application/json
+
+{}
