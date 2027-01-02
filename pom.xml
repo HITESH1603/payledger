@@ -26,9 +26,9 @@
         <spring-boot.version>4.2.1</spring-boot.version>
     </properties>
 
-
     <dependencyManagement>
         <dependencies>
+            <!-- Overrides Jackson 3.1.9: CVE-2026-142546 and CVE-2026-150521. Re-check when upgrading Spring Boot. -->
             <dependency>
                 <groupId>tools.jackson</groupId>
                 <artifactId>jackson-bom</artifactId>
@@ -45,6 +45,7 @@
                 <scope>import</scope>
             </dependency>
 
+            <!-- Overrides Objenesis 3.3: CVE-2026-116486. -->
             <dependency>
                 <groupId>org.objenesis</groupId>
                 <artifactId>objenesis</artifactId>
@@ -52,7 +53,6 @@
             </dependency>
         </dependencies>
     </dependencyManagement>
-
 
     <build>
         <pluginManagement>
