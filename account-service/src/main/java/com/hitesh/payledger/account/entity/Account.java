@@ -1,3 +1,4 @@
+
 package com.hitesh.payledger.account.entity;
 
 import jakarta.persistence.*;
@@ -43,6 +44,18 @@ public class Account {
     public Account(UUID userId, String accountNumber) {
         this.userId = userId;
         this.accountNumber = accountNumber;
+    }
+
+    public void credit(BigDecimal amount) {
+        if (amount == null || amount.signum() <= 0) {
+            throw new IllegalArgumentException("Credit amount must be positive");
+        }
+
+        if (status != AccountStatus.ACTIVE) {
+            throw new IllegalStateException("Account is not active");
+        }
+
+        balance = balance.add(amount);
     }
 
     @PrePersist

@@ -2,8 +2,17 @@ package com.hitesh.payledger.account.service;
 
 import com.hitesh.payledger.account.dto.AccountResponse;
 import com.hitesh.payledger.account.dto.CreateAccountRequest;
+import com.hitesh.payledger.account.dto.DepositRequest;
+import com.hitesh.payledger.account.dto.DepositResponse;
 import com.hitesh.payledger.account.entity.Account;
+import com.hitesh.payledger.account.entity.AccountStatus;
+import com.hitesh.payledger.account.entity.LedgerEntry;
+import com.hitesh.payledger.account.entity.LedgerEntryType;
+import com.hitesh.payledger.account.entity.LedgerTransaction;
+import com.hitesh.payledger.account.entity.LedgerTransactionType;
 import com.hitesh.payledger.account.repository.AccountRepository;
+import com.hitesh.payledger.account.repository.LedgerEntryRepository;
+import com.hitesh.payledger.account.repository.LedgerTransactionRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,9 +28,17 @@ public class AccountService {
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private final AccountRepository accountRepository;
+    private final LedgerTransactionRepository ledgerTransactionRepository;
+    private final LedgerEntryRepository ledgerEntryRepository;
 
-    public AccountService(AccountRepository accountRepository) {
+    public AccountService(
+            AccountRepository accountRepository,
+            LedgerTransactionRepository ledgerTransactionRepository,
+            LedgerEntryRepository ledgerEntryRepository
+    ) {
         this.accountRepository = accountRepository;
+        this.ledgerTransactionRepository = ledgerTransactionRepository;
+        this.ledgerEntryRepository = ledgerEntryRepository;
     }
 
     @Transactional
@@ -49,6 +66,60 @@ public class AccountService {
                 ));
 
         return AccountResponse.from(account);
+    }
+
+    @Transactional
+    public DepositResponse deposit(
+            UUID accountId,
+            UUID userId,
+            DepositRequest request
+    ) {
+        Account account = accountRepository
+                .findByIdAndUserIdForUpdate(accountId, userId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Account not found"
+                ));
+
+        if (account.getStatus() != AccountStatus.ACTIVE) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "Account is not active"
+            );
+        }
+
+        account.credit(request.amount());
+
+        LedgerTransaction transaction = ledgerTransactionRepository.save(
+                new LedgerTransaction(LedgerTransactionType.DEPOSIT, null)
+        );
+
+        LedgerEntry customerEntry = new LedgerEntry(
+                transaction.getId(),
+                account.getId(),
+                null,
+                LedgerEntryType.CREDIT,
+                request.amount(),
+                "Account deposit"
+        );
+
+        LedgerEntry clearingEntry = new LedgerEntry(
+                transaction.getId(),
+                null,
+                "DEPOSIT_CLEARING",
+                LedgerEntryType.DEBIT,
+                request.amount(),
+                "Deposit clearing"
+        );
+
+        ledgerEntryRepository.saveAll(List.of(customerEntry, clearingEntry));
+
+        return new DepositResponse(
+                transaction.getId(),
+                account.getId(),
+                request.amount(),
+                account.getBalance(),
+                account.getCurrency(),
+                transaction.getCreatedAt()
+        );
     }
 
     private String generateAccountNumber() {

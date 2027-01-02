@@ -2,6 +2,8 @@ package com.hitesh.payledger.account.controller;
 
 import com.hitesh.payledger.account.dto.AccountResponse;
 import com.hitesh.payledger.account.dto.CreateAccountRequest;
+import com.hitesh.payledger.account.dto.DepositRequest;
+import com.hitesh.payledger.account.dto.DepositResponse;
 import com.hitesh.payledger.account.service.AccountService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -45,6 +47,16 @@ public class AccountController {
             @AuthenticationPrincipal Jwt jwt
     ) {
         return accountService.getAccount(accountId, getUserId(jwt));
+    }
+
+    @PostMapping("/{accountId}/deposits")
+    @ResponseStatus(HttpStatus.CREATED)
+    public DepositResponse deposit(
+            @PathVariable UUID accountId,
+            @AuthenticationPrincipal Jwt jwt,
+            @Valid @RequestBody DepositRequest request
+    ) {
+        return accountService.deposit(accountId, getUserId(jwt), request);
     }
 
     private UUID getUserId(Jwt jwt) {
