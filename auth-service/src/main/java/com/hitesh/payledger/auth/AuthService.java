@@ -1,3 +1,4 @@
+
 package com.hitesh.payledger.auth;
 
 import com.hitesh.payledger.auth.dto.AuthResponse;
@@ -19,6 +20,7 @@ import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.time.Instant;
 import java.util.Base64;
+import java.util.Locale;
 
 @Service
 public class AuthService {
@@ -49,7 +51,7 @@ public class AuthService {
     @Transactional
     public AuthResponse register(RegisterRequest request) {
 
-        String email = request.email().trim().toLowerCase();
+        String email = request.email().trim().toLowerCase(Locale.ROOT);
 
         if (userRepository.existsByEmailIgnoreCase(email)) {
             throw new ResponseStatusException(
@@ -72,7 +74,7 @@ public class AuthService {
     @Transactional
     public AuthResponse login(LoginRequest request) {
 
-        String email = request.email().trim().toLowerCase();
+        String email = request.email().trim().toLowerCase(Locale.ROOT);
 
         User user = userRepository.findByEmailIgnoreCase(email)
                 .orElseThrow(() -> new ResponseStatusException(
