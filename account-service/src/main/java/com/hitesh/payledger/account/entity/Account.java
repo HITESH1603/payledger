@@ -2,6 +2,7 @@
 package com.hitesh.payledger.account.entity;
 
 import jakarta.persistence.*;
+
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
@@ -58,11 +59,28 @@ public class Account {
         balance = balance.add(amount);
     }
 
+    public void debit(BigDecimal amount) {
+        if (amount == null || amount.signum() <= 0) {
+            throw new IllegalArgumentException("Debit amount must be positive");
+        }
+
+        if (status != AccountStatus.ACTIVE) {
+            throw new IllegalStateException("Account is not active");
+        }
+
+        if (balance.compareTo(amount) < 0) {
+            throw new IllegalStateException("Insufficient funds");
+        }
+
+        balance = balance.subtract(amount);
+    }
+
     @PrePersist
     protected void onCreate() {
         if (id == null) {
             id = UUID.randomUUID();
         }
+
         createdAt = Instant.now();
         updatedAt = createdAt;
     }

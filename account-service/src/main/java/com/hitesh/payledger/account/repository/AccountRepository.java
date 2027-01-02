@@ -29,4 +29,10 @@ public interface AccountRepository extends JpaRepository<Account, UUID> {
             @Param("accountId") UUID accountId,
             @Param("userId") UUID userId
     );
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT a FROM Account a WHERE a.id = :accountId")
+    Optional<Account> findByIdForUpdate(
+            @Param("accountId") UUID accountId
+    );
 }
